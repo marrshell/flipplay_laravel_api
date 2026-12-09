@@ -792,9 +792,10 @@ Dokumentasi lengkap pengerjaan dan pengujian **Demo Modul 5** mata kuliah **Pemr
 
 #### 1. Register Akun `user` (Sukses — `201 Created`)
 Sekaligus membuktikan field `"role": "creator"` yang dikirim user akan **diabaikan** dan tetap menjadi `"user"`.
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/auth/register
+  http://127.0.0.1:8000/api/auth/register
   ```
 - **Authorization**: `No Auth`
 - **Headers**:
@@ -825,9 +826,10 @@ Sekaligus membuktikan field `"role": "creator"` yang dikirim user akan **diabaik
   ```
 
 #### 2. Register Akun (Gagal Validasi — `422 Unprocessable Content`)
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/auth/register
+  http://127.0.0.1:8000/api/auth/register
   ```
 - **Authorization**: `No Auth`
 - **Body → `raw` → `JSON`** *(copy-paste)*:
@@ -841,9 +843,10 @@ Sekaligus membuktikan field `"role": "creator"` yang dikirim user akan **diabaik
 - **Expected Response (`422 Unprocessable Content`)**: JSON berisi pesan error validasi pada `name`, `email`, dan `password`.
 
 #### 3. Akses Public Route Katalog Media Tanpa Token (Sukses — `200 OK`)
-- **Method & URL**:
+- **Method**: `GET`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  GET http://127.0.0.1:8000/api/media
+  http://127.0.0.1:8000/api/media
   ```
 - **Authorization**: `No Auth`
 - **Headers**: `Accept: application/json`
@@ -851,13 +854,13 @@ Sekaligus membuktikan field `"role": "creator"` yang dikirim user akan **diabaik
 
 #### 4. Akses Protected Route Tanpa Token (Gagal — `401 Unauthorized`)
 Uji endpoint `/api/auth/me` dan `/api/creator-studio/media` **tanpa token**:
-- **Method & URL (Uji 1)**:
+- **Uji 1 — Method**: `GET`
   ```text
-  GET http://127.0.0.1:8000/api/auth/me
+  http://127.0.0.1:8000/api/auth/me
   ```
-- **Method & URL (Uji 2)**:
+- **Uji 2 — Method**: `GET`
   ```text
-  GET http://127.0.0.1:8000/api/creator-studio/media
+  http://127.0.0.1:8000/api/creator-studio/media
   ```
 - **Authorization**: `No Auth`
 - **Headers**: `Accept: application/json`
@@ -873,9 +876,10 @@ Uji endpoint `/api/auth/me` dan `/api/creator-studio/media` **tanpa token**:
 ### C. Langkah 2 — Uji Login, RBAC Role `user`, Koleksi, & Logout Token Blacklist
 
 #### 5. Login Gagal — Password Salah (`401 Unauthorized`)
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/auth/login
+  http://127.0.0.1:8000/api/auth/login
   ```
 - **Authorization**: `No Auth`
 - **Body → `raw` → `JSON`** *(copy-paste)*:
@@ -893,9 +897,10 @@ Uji endpoint `/api/auth/me` dan `/api/creator-studio/media` **tanpa token**:
   ```
 
 #### 6. Login sebagai `user` (Sukses — `200 OK`)
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/auth/login
+  http://127.0.0.1:8000/api/auth/login
   ```
 - **Authorization**: `No Auth`
 - **Body → `raw` → `JSON`** *(copy-paste)*:
@@ -908,9 +913,10 @@ Uji endpoint `/api/auth/me` dan `/api/creator-studio/media` **tanpa token**:
 - **Expected Response (`200 OK`)**: Mengembalikan `token` JWT. **Salin nilai `token`** dari respons ini (selanjutnya disebut `<USER_TOKEN>`), dan catat nilai `user.id` (misal `2`).
 
 #### 7. Cek Profil `/me` sebagai `user` (Sukses — `200 OK`)
-- **Method & URL**:
+- **Method**: `GET`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  GET http://127.0.0.1:8000/api/auth/me
+  http://127.0.0.1:8000/api/auth/me
   ```
 - **Authorization → Auth Type**: `Bearer Token` → paste `<USER_TOKEN>`
 - **Headers**: `Accept: application/json`
@@ -918,14 +924,14 @@ Uji endpoint `/api/auth/me` dan `/api/creator-studio/media` **tanpa token**:
 
 #### 8. Role `user` Mengakses Creator Studio (Gagal — `403 Forbidden`)
 Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
-- **Uji List Creator Studio**:
+- **Uji List Creator Studio — Method**: `GET`
   ```text
-  GET http://127.0.0.1:8000/api/creator-studio/media
+  http://127.0.0.1:8000/api/creator-studio/media
   ```
   *(Authorization: `Bearer Token` = `<USER_TOKEN>`)*
-- **Uji Create Creator Studio**:
+- **Uji Create Creator Studio — Method**: `POST`
   ```text
-  POST http://127.0.0.1:8000/api/creator-studio/media
+  http://127.0.0.1:8000/api/creator-studio/media
   ```
   *(Authorization: `Bearer Token` = `<USER_TOKEN>`)*, **Body → `raw` → `JSON`**:
   ```json
@@ -946,9 +952,10 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
 
 #### 9. Logout `user` & Uji Token yang Sudah Logout (Sukses `200` lalu Gagal `401`)
 1. **Jalankan Logout**:
-   - **Method & URL**:
+   - **Method**: `POST`
+   - **URL** *(copy-paste ke kolom URL Postman)*:
      ```text
-     POST http://127.0.0.1:8000/api/auth/logout
+     http://127.0.0.1:8000/api/auth/logout
      ```
    - **Authorization → Auth Type**: `Bearer Token` → paste `<USER_TOKEN>`
    - **Expected Response (`200 OK`)**:
@@ -958,9 +965,10 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
      }
      ```
 2. **Panggil ulang `/api/auth/me` memakai `<USER_TOKEN>` yang sama**:
-   - **Method & URL**:
+   - **Method**: `GET`
+   - **URL** *(copy-paste ke kolom URL Postman)*:
      ```text
-     GET http://127.0.0.1:8000/api/auth/me
+     http://127.0.0.1:8000/api/auth/me
      ```
    - **Authorization → Auth Type**: `Bearer Token` → `<USER_TOKEN>` (yang baru di-logout)
    - **Expected Response (`401 Unauthorized`)**:
@@ -976,9 +984,10 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
 ### D. Langkah 3 — Uji Role `creator` (Seeder), Creator Studio CRUD, & File Upload
 
 #### 10. Login sebagai `creator` dari Seeder (Sukses — `200 OK`)
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/auth/login
+  http://127.0.0.1:8000/api/auth/login
   ```
 - **Authorization**: `No Auth`
 - **Body → `raw` → `JSON`** *(copy-paste)*:
@@ -991,9 +1000,10 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
 - **Expected Response (`200 OK`)**: Mengembalikan `user` dengan `"role": "creator"` dan `token` JWT. **Salin nilai `token`** ini (selanjutnya disebut `<CREATOR_TOKEN>`).
 
 #### 11. Creator Studio — Tambah Konten + Upload Thumbnail Valid (Sukses — `201 Created`)
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/creator-studio/media
+  http://127.0.0.1:8000/api/creator-studio/media
   ```
 - **Authorization → Auth Type**: `Bearer Token` → paste `<CREATOR_TOKEN>`
 - **Headers**: `Accept: application/json` *(jangan set `Content-Type` manual; biarkan Postman otomatis mengatur `multipart/form-data`)*
@@ -1028,12 +1038,13 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
 - **Verifikasi URL Publik & Penyimpanan Lokal**:
   1. **Copy nilai `thumbnail_url`** dari response Postman (`http://127.0.0.1:8000/storage/thumbnails/...`) lalu buka di **Browser** → gambar harus tampil langsung.
   2. Cek folder lokal `storage/app/public/thumbnails/` → file gambar tersimpan di sana.
-  3. Catat nilai `data.id` (misalnya `1`, selanjutnya disebut `<MEDIA_ID>`).
+  3. Catat nilai `data.id` dari response (pada contoh di bawah digunakan ID `1`; sesuaikan angkanya jika ID media di database Anda berbeda).
 
 #### 12. Creator Studio — Upload File Tidak Valid (Gagal — `422 Unprocessable Content`)
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/creator-studio/media
+  http://127.0.0.1:8000/api/creator-studio/media
   ```
 - **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
 - **Body → `form-data`**:
@@ -1060,23 +1071,24 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
   ```
 
 #### 13. Creator Studio — List & Detail Konten (Sukses — `200 OK`)
-- **List semua konten di Creator Studio**:
+- **List semua konten di Creator Studio — Method**: `GET`
   ```text
-  GET http://127.0.0.1:8000/api/creator-studio/media
+  http://127.0.0.1:8000/api/creator-studio/media
   ```
   *(Authorization: `Bearer Token` = `<CREATOR_TOKEN>`)*
-- **Detail 1 konten di Creator Studio**:
+- **Detail 1 konten di Creator Studio — Method**: `GET` *(sesuaikan angka `1` dengan `id` media yang dibuat)*
   ```text
-  GET http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+  http://127.0.0.1:8000/api/creator-studio/media/1
   ```
   *(Authorization: `Bearer Token` = `<CREATOR_TOKEN>`)*
 - **Expected Response (`200 OK`)**: Menampilkan daftar/detail konten lengkap dengan `thumbnail` dan `thumbnail_url`.
 
 #### 14. Creator Studio — Update Konten & Ganti Thumbnail (Sukses — `200 OK`)
 - **Opsi A — Update teks saja (JSON)**:
-  - **Method & URL**:
+  - **Method**: `PATCH`
+  - **URL** *(sesuaikan angka `1` dengan `id` media)*:
     ```text
-    PATCH http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+    http://127.0.0.1:8000/api/creator-studio/media/1
     ```
   - **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
   - **Body → `raw` → `JSON`** *(copy-paste)*:
@@ -1087,9 +1099,10 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
     }
     ```
 - **Opsi B — Update teks sekaligus ganti file `thumbnail` (`form-data`)**:
-  - **Method & URL**:
+  - **Method**: `POST`
+  - **URL** *(sesuaikan angka `1` dengan `id` media)*:
     ```text
-    POST http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+    http://127.0.0.1:8000/api/creator-studio/media/1
     ```
   - **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
   - **Body → `form-data`**:
@@ -1104,9 +1117,10 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
   - **Expected Response (`200 OK`)**: Data terupdate, `thumbnail_url` berubah ke file baru, dan file gambar lama di `storage/app/public/thumbnails/` otomatis terhapus.
 
 #### 15. Uji Koleksi User (`GET` / `POST` / `DELETE` — Protected `auth:api`)
-- **Tambah media ke koleksi user** (gunakan `<CREATOR_TOKEN>` atau `<USER_TOKEN>` sebelum logout, ganti `<USER_ID>` dengan ID user):
+*(Gunakan `<CREATOR_TOKEN>` atau `<USER_TOKEN>` sebelum logout; pada contoh URL di bawah digunakan ID user `2` dan ID media `1` — sesuaikan angkanya dengan `id` di database Anda).*
+- **Tambah media ke koleksi user — Method**: `POST`
   ```text
-  POST http://127.0.0.1:8000/api/users/<USER_ID>/collection
+  http://127.0.0.1:8000/api/users/2/collection
   ```
   **Body → `raw` → `JSON`**:
   ```json
@@ -1114,19 +1128,20 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
       "media_id": 1
   }
   ```
-- **Lihat koleksi user**:
+- **Lihat koleksi user — Method**: `GET`
   ```text
-  GET http://127.0.0.1:8000/api/users/<USER_ID>/collection
+  http://127.0.0.1:8000/api/users/2/collection
   ```
-- **Hapus media dari koleksi user**:
+- **Hapus media dari koleksi user — Method**: `DELETE`
   ```text
-  DELETE http://127.0.0.1:8000/api/users/<USER_ID>/collection/1
+  http://127.0.0.1:8000/api/users/2/collection/1
   ```
 
 #### 16. Creator Studio — Hapus Konten & File Thumbnail (Sukses — `200 OK`)
-- **Method & URL**:
+- **Method**: `DELETE`
+- **URL** *(copy-paste ke kolom URL Postman, sesuaikan angka `1` dengan `id` media)*:
   ```text
-  DELETE http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+  http://127.0.0.1:8000/api/creator-studio/media/1
   ```
 - **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
 - **Expected Response (`200 OK`)**:
@@ -1138,9 +1153,10 @@ Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
   *(Data di tabel `media` terhapus dan file gambar di `storage/app/public/thumbnails/` ikut terhapus.)*
 
 #### 17. Logout `creator` (Sukses — `200 OK`)
-- **Method & URL**:
+- **Method**: `POST`
+- **URL** *(copy-paste ke kolom URL Postman)*:
   ```text
-  POST http://127.0.0.1:8000/api/auth/logout
+  http://127.0.0.1:8000/api/auth/logout
   ```
 - **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
 - **Expected Response (`200 OK`)**:
