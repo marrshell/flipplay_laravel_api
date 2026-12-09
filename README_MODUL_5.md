@@ -768,77 +768,387 @@ Dokumentasi lengkap pengerjaan dan pengujian **Demo Modul 5** mata kuliah **Pemr
 
 ---
 
-## 4. Cara & Tempat Pengujian Lengkap di Postman
+## 4. Cara & Tempat Pengujian Lengkap di Postman (Siap Copy-Paste)
 
-### Persiapan Server & Import Koleksi
+### A. Persiapan Server & Cara Masuk ke Postman
 
-1. **Nyalakan MySQL** (via Laragon / XAMPP) dan pastikan database `flipplay_db` aktif.
-2. **Jalankan server API Laravel** di terminal pada direktori root proyek:
+1. **Nyalakan MySQL** (Laragon / XAMPP) dan pastikan database `flipplay_db` aktif.
+2. **Jalankan server API Laravel** di terminal pada folder root proyek:
    ```bash
    php artisan serve
    ```
-   API akan aktif di **`http://127.0.0.1:8000`**.
-3. **Buka aplikasi Postman**, klik tombol **Import** di kiri atas, lalu pilih file:
-   `FlipPlay_Modul5.postman_collection.json`
-4. Setelah ter-import, akan muncul 3 folder pengujian di dalam collection:
-   - `01 - Public & Auth Validation`
-   - `02 - User Role Flow (RBAC & Token Blacklist)`
-   - `03 - Creator Studio Flow (Creator Role + File Upload)`
-5. **Pengaturan Header Wajib**: di tab **Headers** tiap request, pastikan `Accept: application/json` aktif agar Laravel selalu mengembalikan respons JSON (`401`, `403`, `422`).
-6. **Akun Seeder Creator** (siap dipakai untuk login creator):
-   - Email: `creator@flipplay.test`
-   - Password: `password123`
+   Biarkan terminal tetap terbuka. Server API aktif di **`http://127.0.0.1:8000`**.
+3. **Buka aplikasi Postman**, lalu pilih salah satu dari 2 cara:
+   - **Cara Otomatis (Paling Cepat)**: Klik **Import** → pilih file `FlipPlay_Modul5.postman_collection.json` di root proyek → semua request, URL, body, dan script penyimpan token otomatis tersedia.
+   - **Cara Manual (Copy-Paste satu per satu)**: Klik **New → HTTP** di Postman, lalu ikuti langkah-langkah berurutan di bawah ini (tinggal copy-paste URL, Header, dan Body JSON-nya).
+
+> **Header wajib pada semua request**:
+> - Key: `Accept` | Value: `application/json`
+> *(Untuk request ber-body JSON, tambahkan Key: `Content-Type` | Value: `application/json`, atau pilih **Body → raw → JSON** di Postman).*
 
 ---
 
-### Skenario Pengujian 1: Autentikasi JWT & Public vs Protected Route
+### B. Langkah 1 — Uji Public Route, Validasi, & Register (`user`)
 
-*(Jalankan di Folder `01 - Public & Auth Validation`)*
+#### 1. Register Akun `user` (Sukses — `201 Created`)
+Sekaligus membuktikan field `"role": "creator"` yang dikirim user akan **diabaikan** dan tetap menjadi `"user"`.
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/auth/register
+  ```
+- **Authorization**: `No Auth`
+- **Headers**:
+  ```text
+  Accept: application/json
+  Content-Type: application/json
+  ```
+- **Body → `raw` → `JSON`** *(copy-paste)*:
+  ```json
+  {
+      "name": "User Demo FlipPlay",
+      "email": "userdemo@flipplay.test",
+      "password": "password123",
+      "role": "creator"
+  }
+  ```
+- **Expected Response (`201 Created`)**:
+  ```json
+  {
+      "message": "User registered successfully.",
+      "user": {
+          "id": 2,
+          "name": "User Demo FlipPlay",
+          "email": "userdemo@flipplay.test",
+          "role": "user"
+      }
+  }
+  ```
 
-| No | Skenario | Method & URL | Pengaturan Postman | Hasil yang Diharapkan |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | **Register Sukses (Role Default `user`)** | `POST http://127.0.0.1:8000/api/auth/register` | **Body → raw → JSON**: isi `name`, `email`, `password`, dan coba selipkan `"role": "creator"` | **201 Created** — User terbuat dengan `"role": "user"` (input `"role": "creator"` diabaikan) |
-| 2 | **Register Gagal (Validasi)** | `POST http://127.0.0.1:8000/api/auth/register` | **Body → raw → JSON**: kosongkan `name`, format `email` salah, `password` < 6 karakter | **422 Unprocessable Content** — JSON `errors` validasi |
-| 3 | **Login Gagal (Kredensial Salah)** | `POST http://127.0.0.1:8000/api/auth/login` | **Body → raw → JSON**: password salah | **401 Unauthorized** — `{"message": "Invalid email or password."}` |
-| 4 | **Public Route Tanpa Token** | `GET http://127.0.0.1:8000/api/media` | **Authorization**: `No Auth` | **200 OK** — Katalog media tampil tanpa perlu token |
-| 5 | **Protected Route `/me` Tanpa Token** | `GET http://127.0.0.1:8000/api/auth/me` | **Authorization**: `No Auth` | **401 Unauthorized** — `{"message": "Unauthenticated."}` |
-| 6 | **Creator Studio Tanpa Token** | `GET http://127.0.0.1:8000/api/creator-studio/media` | **Authorization**: `No Auth` | **401 Unauthorized** — `{"message": "Unauthenticated."}` |
+#### 2. Register Akun (Gagal Validasi — `422 Unprocessable Content`)
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/auth/register
+  ```
+- **Authorization**: `No Auth`
+- **Body → `raw` → `JSON`** *(copy-paste)*:
+  ```json
+  {
+      "name": "",
+      "email": "bukan-email",
+      "password": "123"
+  }
+  ```
+- **Expected Response (`422 Unprocessable Content`)**: JSON berisi pesan error validasi pada `name`, `email`, dan `password`.
+
+#### 3. Akses Public Route Katalog Media Tanpa Token (Sukses — `200 OK`)
+- **Method & URL**:
+  ```text
+  GET http://127.0.0.1:8000/api/media
+  ```
+- **Authorization**: `No Auth`
+- **Headers**: `Accept: application/json`
+- **Expected Response (`200 OK`)**: Daftar media tampil tanpa login. (Untuk detail 1 media: `GET http://127.0.0.1:8000/api/media/1`).
+
+#### 4. Akses Protected Route Tanpa Token (Gagal — `401 Unauthorized`)
+Uji endpoint `/api/auth/me` dan `/api/creator-studio/media` **tanpa token**:
+- **Method & URL (Uji 1)**:
+  ```text
+  GET http://127.0.0.1:8000/api/auth/me
+  ```
+- **Method & URL (Uji 2)**:
+  ```text
+  GET http://127.0.0.1:8000/api/creator-studio/media
+  ```
+- **Authorization**: `No Auth`
+- **Headers**: `Accept: application/json`
+- **Expected Response (`401 Unauthorized`)**:
+  ```json
+  {
+      "message": "Unauthenticated."
+  }
+  ```
 
 ---
 
-### Skenario Pengujian 2: RBAC (`user` vs `creator`) & Token Blacklist
+### C. Langkah 2 — Uji Login, RBAC Role `user`, Koleksi, & Logout Token Blacklist
 
-*(Jalankan di Folder `02 - User Role Flow (RBAC & Token Blacklist)`)*
+#### 5. Login Gagal — Password Salah (`401 Unauthorized`)
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/auth/login
+  ```
+- **Authorization**: `No Auth`
+- **Body → `raw` → `JSON`** *(copy-paste)*:
+  ```json
+  {
+      "email": "userdemo@flipplay.test",
+      "password": "passwordsalah"
+  }
+  ```
+- **Expected Response (`401 Unauthorized`)**:
+  ```json
+  {
+      "message": "Invalid email or password."
+  }
+  ```
 
-| No | Skenario | Method & URL | Pengaturan Postman | Hasil yang Diharapkan |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | **Login sebagai `user`** | `POST http://127.0.0.1:8000/api/auth/login` | **Body → raw → JSON**: `userdemo@flipplay.test` / `password123` | **200 OK** — Mengembalikan `token` JWT (otomatis disimpan ke variabel `{{user_token}}`) |
-| 2 | **Cek Profil `/me` sebagai `user`** | `GET http://127.0.0.1:8000/api/auth/me` | **Authorization → Bearer Token**: `{{user_token}}` | **200 OK** — Menampilkan data user dengan `"role": "user"` |
-| 3 | **Akses Creator Studio (List) sebagai `user` (Gagal)** | `GET http://127.0.0.1:8000/api/creator-studio/media` | **Authorization → Bearer Token**: `{{user_token}}` | **403 Forbidden** — Ditolak middleware `role:creator` |
-| 4 | **Akses Creator Studio (Create) sebagai `user` (Gagal)** | `POST http://127.0.0.1:8000/api/creator-studio/media` | **Authorization → Bearer Token**: `{{user_token}}`, **Body → raw → JSON** | **403 Forbidden** — Ditolak middleware `role:creator` |
-| 5 | **Kelola Koleksi sebagai `user` (Sukses)** | `POST` & `GET http://127.0.0.1:8000/api/users/{{user_id}}/collection` | **Authorization → Bearer Token**: `{{user_token}}` | **201 Created** saat tambah, **200 OK** saat lihat koleksi |
-| 6 | **Logout `user`** | `POST http://127.0.0.1:8000/api/auth/logout` | **Authorization → Bearer Token**: `{{user_token}}` | **200 OK** — `{"message": "Successfully logged out."}` |
-| 7 | **Pakai Token Setelah Logout (Gagal)** | `GET http://127.0.0.1:8000/api/auth/me` | **Authorization → Bearer Token**: `{{user_token}}` (token yang baru di-logout) | **401 Unauthorized** — Token sudah masuk blacklist dan tidak berlaku lagi |
+#### 6. Login sebagai `user` (Sukses — `200 OK`)
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/auth/login
+  ```
+- **Authorization**: `No Auth`
+- **Body → `raw` → `JSON`** *(copy-paste)*:
+  ```json
+  {
+      "email": "userdemo@flipplay.test",
+      "password": "password123"
+  }
+  ```
+- **Expected Response (`200 OK`)**: Mengembalikan `token` JWT. **Salin nilai `token`** dari respons ini (selanjutnya disebut `<USER_TOKEN>`), dan catat nilai `user.id` (misal `2`).
+
+#### 7. Cek Profil `/me` sebagai `user` (Sukses — `200 OK`)
+- **Method & URL**:
+  ```text
+  GET http://127.0.0.1:8000/api/auth/me
+  ```
+- **Authorization → Auth Type**: `Bearer Token` → paste `<USER_TOKEN>`
+- **Headers**: `Accept: application/json`
+- **Expected Response (`200 OK`)**: Profil `userdemo@flipplay.test` dengan `"role": "user"`.
+
+#### 8. Role `user` Mengakses Creator Studio (Gagal — `403 Forbidden`)
+Uji semua operasi Creator Studio memakai `<USER_TOKEN>`:
+- **Uji List Creator Studio**:
+  ```text
+  GET http://127.0.0.1:8000/api/creator-studio/media
+  ```
+  *(Authorization: `Bearer Token` = `<USER_TOKEN>`)*
+- **Uji Create Creator Studio**:
+  ```text
+  POST http://127.0.0.1:8000/api/creator-studio/media
+  ```
+  *(Authorization: `Bearer Token` = `<USER_TOKEN>`)*, **Body → `raw` → `JSON`**:
+  ```json
+  {
+      "title": "Konten Ilegal User",
+      "type": "movie",
+      "creator": "User Demo",
+      "year": 2026
+  }
+  ```
+- **Uji Update / Delete Creator Studio** (`PATCH` atau `DELETE` ke `http://127.0.0.1:8000/api/creator-studio/media/1` dengan `<USER_TOKEN>`).
+- **Expected Response untuk semuanya (`403 Forbidden`)**:
+  ```json
+  {
+      "message": "Forbidden. You do not have permission to access this resource."
+  }
+  ```
+
+#### 9. Logout `user` & Uji Token yang Sudah Logout (Sukses `200` lalu Gagal `401`)
+1. **Jalankan Logout**:
+   - **Method & URL**:
+     ```text
+     POST http://127.0.0.1:8000/api/auth/logout
+     ```
+   - **Authorization → Auth Type**: `Bearer Token` → paste `<USER_TOKEN>`
+   - **Expected Response (`200 OK`)**:
+     ```json
+     {
+         "message": "Successfully logged out."
+     }
+     ```
+2. **Panggil ulang `/api/auth/me` memakai `<USER_TOKEN>` yang sama**:
+   - **Method & URL**:
+     ```text
+     GET http://127.0.0.1:8000/api/auth/me
+     ```
+   - **Authorization → Auth Type**: `Bearer Token` → `<USER_TOKEN>` (yang baru di-logout)
+   - **Expected Response (`401 Unauthorized`)**:
+     ```json
+     {
+         "message": "Unauthenticated."
+     }
+     ```
+   *(Membuktikan token yang sudah di-logout masuk blacklist dan tidak dapat digunakan lagi.)*
 
 ---
 
-### Skenario Pengujian 3: Creator Studio CRUD & File Upload Thumbnail
+### D. Langkah 3 — Uji Role `creator` (Seeder), Creator Studio CRUD, & File Upload
 
-*(Jalankan di Folder `03 - Creator Studio Flow (Creator Role + File Upload)`)*
+#### 10. Login sebagai `creator` dari Seeder (Sukses — `200 OK`)
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/auth/login
+  ```
+- **Authorization**: `No Auth`
+- **Body → `raw` → `JSON`** *(copy-paste)*:
+  ```json
+  {
+      "email": "creator@flipplay.test",
+      "password": "password123"
+  }
+  ```
+- **Expected Response (`200 OK`)**: Mengembalikan `user` dengan `"role": "creator"` dan `token` JWT. **Salin nilai `token`** ini (selanjutnya disebut `<CREATOR_TOKEN>`).
 
-| No | Skenario | Method & URL | Pengaturan Postman | Hasil yang Diharapkan |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 | **Login sebagai `creator` (Seeder)** | `POST http://127.0.0.1:8000/api/auth/login` | **Body → raw → JSON**: `creator@flipplay.test` / `password123` | **200 OK** — Mengembalikan `token` JWT (otomatis tersimpan ke `{{creator_token}}`) |
-| 2 | **Create Media + Upload Thumbnail Valid (Sukses)** | `POST http://127.0.0.1:8000/api/creator-studio/media` | **Authorization → Bearer Token**: `{{creator_token}}`<br>**Body → `form-data`**:<br>- `title` (`Text`)<br>- `type` (`Text`)<br>- `creator` (`Text`)<br>- `year` (`Text`)<br>- `duration` (`Text`)<br>- `thumbnail` (`File`, pilih gambar `.jpg`/`.png`/`.webp` ≤ 10 MB) | **201 Created** — Mengembalikan `data.thumbnail` (`thumbnails/...`) dan `data.thumbnail_url` (`http://127.0.0.1:8000/storage/thumbnails/...`) |
-| 3 | **Verifikasi URL Publik & File Lokal** | Buka nilai `thumbnail_url` di **Browser** | Copy URL dari respons JSON lalu buka di browser (`http://127.0.0.1:8000/storage/thumbnails/...`) | Gambar tampil di browser & file fisik tersimpan di `storage/app/public/thumbnails/` |
-| 4 | **Upload File Tidak Valid (Gagal)** | `POST http://127.0.0.1:8000/api/creator-studio/media` | **Body → `form-data`**: pada `thumbnail` pilih file non-gambar (misal `.pdf` / `.txt`) atau ukuran > 10 MB | **422 Unprocessable Content** — Error validasi pada field `thumbnail` |
-| 5 | **List & Detail Creator Studio (Sukses)** | `GET /api/creator-studio/media` & `GET /api/creator-studio/media/{{media_id}}` | **Authorization → Bearer Token**: `{{creator_token}}` | **200 OK** — Data konten tampil lengkap dengan `thumbnail_url` |
-| 6 | **Update Media + Ganti Thumbnail (Sukses)** | `POST http://127.0.0.1:8000/api/creator-studio/media/{{media_id}}` | **Authorization → Bearer Token**: `{{creator_token}}`<br>**Body → `form-data`**:<br>- `_method`: `PATCH` (`Text`)<br>- `title`: judul baru (`Text`)<br>- `thumbnail`: file gambar baru (`File`) | **200 OK** — Data & `thumbnail_url` terupdate; file thumbnail lama otomatis terhapus |
-| 7 | **Delete Media (Sukses)** | `DELETE http://127.0.0.1:8000/api/creator-studio/media/{{media_id}}` | **Authorization → Bearer Token**: `{{creator_token}}` | **200 OK** — Record terhapus dari database dan file thumbnail ikut terhapus dari storage |
-| 8 | **Logout `creator`** | `POST http://127.0.0.1:8000/api/auth/logout` | **Authorization → Bearer Token**: `{{creator_token}}` | **200 OK** — Token creator diblacklist |
+#### 11. Creator Studio — Tambah Konten + Upload Thumbnail Valid (Sukses — `201 Created`)
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/creator-studio/media
+  ```
+- **Authorization → Auth Type**: `Bearer Token` → paste `<CREATOR_TOKEN>`
+- **Headers**: `Accept: application/json` *(jangan set `Content-Type` manual; biarkan Postman otomatis mengatur `multipart/form-data`)*
+- **Body → pilih `form-data`** *(copy-paste key & value berikut)*:
 
-> **Catatan penting saat Update dengan Upload File di Postman**:
-> Pada PHP/Laravel, request `PATCH` dengan `multipart/form-data` tidak mem-parsing file upload secara native. Karena itu di Postman gunakan method **`POST`** ke `/api/creator-studio/media/{id}` dengan field `form-data` **`_method = PATCH`** (method spoofing). Jika hanya update teks tanpa file, `PATCH` dengan JSON `raw` dapat dipakai langsung.
+| Key | Type | Value |
+| :--- | :--- | :--- |
+| `title` | `Text` | `FlipPlay Original Series` |
+| `type` | `Text` | `series` |
+| `creator` | `Text` | `Creator FlipPlay` |
+| `year` | `Text` | `2026` |
+| `duration` | `Text` | `45` |
+| `thumbnail` | `File` | *(klik **Select Files**, pilih gambar `.jpg` / `.jpeg` / `.png` / `.webp` ukuran ≤ 10 MB)* |
+
+- **Expected Response (`201 Created`)**:
+  ```json
+  {
+      "data": {
+          "id": 1,
+          "title": "FlipPlay Original Series",
+          "type": "series",
+          "creator": "Creator FlipPlay",
+          "year": 2026,
+          "duration": 45,
+          "thumbnail": "thumbnails/abc123xyz.jpg",
+          "thumbnail_url": "http://127.0.0.1:8000/storage/thumbnails/abc123xyz.jpg",
+          "created_at": "...",
+          "updated_at": "..."
+      }
+  }
+  ```
+- **Verifikasi URL Publik & Penyimpanan Lokal**:
+  1. **Copy nilai `thumbnail_url`** dari response Postman (`http://127.0.0.1:8000/storage/thumbnails/...`) lalu buka di **Browser** → gambar harus tampil langsung.
+  2. Cek folder lokal `storage/app/public/thumbnails/` → file gambar tersimpan di sana.
+  3. Catat nilai `data.id` (misalnya `1`, selanjutnya disebut `<MEDIA_ID>`).
+
+#### 12. Creator Studio — Upload File Tidak Valid (Gagal — `422 Unprocessable Content`)
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/creator-studio/media
+  ```
+- **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
+- **Body → `form-data`**:
+
+| Key | Type | Value |
+| :--- | :--- | :--- |
+| `title` | `Text` | `Konten File Invalid` |
+| `type` | `Text` | `movie` |
+| `creator` | `Text` | `Creator FlipPlay` |
+| `year` | `Text` | `2026` |
+| `thumbnail` | `File` | *(pilih file selain gambar, misal `.pdf` atau `.txt`, atau gambar > 10 MB)* |
+
+- **Expected Response (`422 Unprocessable Content`)**:
+  ```json
+  {
+      "message": "Thumbnail harus berupa file gambar. (and 1 more error)",
+      "errors": {
+          "thumbnail": [
+              "Thumbnail harus berupa file gambar.",
+              "Format thumbnail harus jpg, jpeg, png, atau webp."
+          ]
+      }
+  }
+  ```
+
+#### 13. Creator Studio — List & Detail Konten (Sukses — `200 OK`)
+- **List semua konten di Creator Studio**:
+  ```text
+  GET http://127.0.0.1:8000/api/creator-studio/media
+  ```
+  *(Authorization: `Bearer Token` = `<CREATOR_TOKEN>`)*
+- **Detail 1 konten di Creator Studio**:
+  ```text
+  GET http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+  ```
+  *(Authorization: `Bearer Token` = `<CREATOR_TOKEN>`)*
+- **Expected Response (`200 OK`)**: Menampilkan daftar/detail konten lengkap dengan `thumbnail` dan `thumbnail_url`.
+
+#### 14. Creator Studio — Update Konten & Ganti Thumbnail (Sukses — `200 OK`)
+- **Opsi A — Update teks saja (JSON)**:
+  - **Method & URL**:
+    ```text
+    PATCH http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+    ```
+  - **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
+  - **Body → `raw` → `JSON`** *(copy-paste)*:
+    ```json
+    {
+        "title": "FlipPlay Original Series (Edited)",
+        "duration": 50
+    }
+    ```
+- **Opsi B — Update teks sekaligus ganti file `thumbnail` (`form-data`)**:
+  - **Method & URL**:
+    ```text
+    POST http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+    ```
+  - **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
+  - **Body → `form-data`**:
+
+| Key | Type | Value |
+| :--- | :--- | :--- |
+| `_method` | `Text` | `PATCH` |
+| `title` | `Text` | `FlipPlay Original Series Season 2` |
+| `duration` | `Text` | `55` |
+| `thumbnail` | `File` | *(pilih file gambar baru `.png`/`.jpg`)* |
+
+  - **Expected Response (`200 OK`)**: Data terupdate, `thumbnail_url` berubah ke file baru, dan file gambar lama di `storage/app/public/thumbnails/` otomatis terhapus.
+
+#### 15. Uji Koleksi User (`GET` / `POST` / `DELETE` — Protected `auth:api`)
+- **Tambah media ke koleksi user** (gunakan `<CREATOR_TOKEN>` atau `<USER_TOKEN>` sebelum logout, ganti `<USER_ID>` dengan ID user):
+  ```text
+  POST http://127.0.0.1:8000/api/users/<USER_ID>/collection
+  ```
+  **Body → `raw` → `JSON`**:
+  ```json
+  {
+      "media_id": 1
+  }
+  ```
+- **Lihat koleksi user**:
+  ```text
+  GET http://127.0.0.1:8000/api/users/<USER_ID>/collection
+  ```
+- **Hapus media dari koleksi user**:
+  ```text
+  DELETE http://127.0.0.1:8000/api/users/<USER_ID>/collection/1
+  ```
+
+#### 16. Creator Studio — Hapus Konten & File Thumbnail (Sukses — `200 OK`)
+- **Method & URL**:
+  ```text
+  DELETE http://127.0.0.1:8000/api/creator-studio/media/<MEDIA_ID>
+  ```
+- **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
+- **Expected Response (`200 OK`)**:
+  ```json
+  {
+      "message": "Media berhasil dihapus"
+  }
+  ```
+  *(Data di tabel `media` terhapus dan file gambar di `storage/app/public/thumbnails/` ikut terhapus.)*
+
+#### 17. Logout `creator` (Sukses — `200 OK`)
+- **Method & URL**:
+  ```text
+  POST http://127.0.0.1:8000/api/auth/logout
+  ```
+- **Authorization → Auth Type**: `Bearer Token` → `<CREATOR_TOKEN>`
+- **Expected Response (`200 OK`)**:
+  ```json
+  {
+      "message": "Successfully logged out."
+  }
+  ```
 
 ---
 
